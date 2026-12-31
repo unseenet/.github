@@ -1,0 +1,23 @@
+name: repo-health
+# Every day: failing workflows, an old Tor, forgotten milestones and bot pull
+# requests, across every public repository (tools/repo_health.py), kept in one
+# issue here, "Repository health" (tools/check_issue.py).
+on:
+  schedule:
+    - cron: "37 8 * * *"                 # after the nightly builds
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: repo-health
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/repo_health.py > report.md
+      - run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - run: python3 tools/check_issue.py "Repository health" report.md
