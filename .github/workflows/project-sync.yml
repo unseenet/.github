@@ -1,16 +1,25 @@
 name: project-sync
-# Every hour, and by hand: new open issues and PRs of every repository onto the
-# organisation's project board (tools/project_sync.py). GitHub's own
-# auto-add covers only one repository on the free plan. Needs the secret
-# PROJECT_TOKEN (fine-grained, owner unseenet: Issues read, Pull requests read,
-# Projects read and write), and marks each item From Core or Community; without it,
-# this does nothing.
+# Twice an hour (GitHub often runs it hours later), and by hand: every open issue
+# and pull request of the public repositories onto the organisation's project board,
+# with a Status, an Area and From (tools/project_sync.py; the rules are in
+# CONVENTIONS.md). GitHub's own auto-add covers only one repository on the free plan.
+#
+# Needs the secret PROJECT_TOKEN (fine-grained, owner unseenet, all repositories:
+# Issues read, Pull requests read; organisation: Projects read and write). Without
+# it, this does nothing.
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "23,53 * * * *"
   workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Change nothing, only count"
+        type: boolean
+        default: false
 permissions:
   contents: read
+concurrency:
+  group: project-sync
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -19,8 +28,9 @@ jobs:
     steps:
       - name: The token is needed
         if: env.GH_TOKEN == ''
-        run: echo "::notice::No PROJECT_TOKEN secret yet - nothing to do."
+        run: echo "::warning::No PROJECT_TOKEN secret - nothing is done."
       - if: env.GH_TOKEN != ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - if: env.GH_TOKEN != ''
-        run: python3 tools/project_sync.py
+        shell: bash
+        run: python3 tools/project_sync.py ${{ inputs.dry-run && '--dry-run' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"

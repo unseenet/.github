@@ -17,31 +17,100 @@ Build repositories (`unseenet-portable`, `unseenet-bootable`) hold no client
 code: a `versions.toml` naming what to take, the build tools and the
 workflows.
 
-## Issues and milestones
+## Issues and the board
 
-- **An issue lives where the change is made**: the protocol (UN-RFCs), the
-  core, the node and the CLI in `unseenet`; a client, a build, a service or
-  the site in its own repository. Something wrong or missing in the graphical
-  client is an issue in unseenet-gui, not in unseenet.
-- **Milestones follow each repository's own versions.** unseenet's next is
-  its next core version (0.6.0); unseenet-gui's is the next GUI version
-  (0.3.0), and so on - plus `Later`. The build repositories (portable,
-  bootable) are versioned as the core they carry, so their milestones are
-  named like the core's. unseenet-docs has no releases and no milestones.
-- **A core change others must follow** gets its issue in `unseenet`, and an
-  issue in every repository that must follow it, linked both ways ("needs
-  unseenet 0.6" in the follow-up; the list of follow-ups in the core issue).
-  The follow-up goes in that repository's own next milestone.
-- **Work across several repositories** gets one tracking issue in
-  `unseenet` that links an issue in each.
-- **One board for everything**: the organisation's project
-  [Unseenet](https://github.com/orgs/unseenet/projects/1) holds every open
-  issue of every repository (new ones are added by themselves), with its
-  repository, milestone, status and kind (Bug, Feature, Protocol, Infra).
-- **Every core minor release has a release plan**: one issue in `unseenet`
-  ("0.6.0 release plan") that lists the core milestone and every follow-up in
-  the other repositories that must be done for it, and the order: core,
-  nodes, clients and services, the bundle (portable, bootable), signing.
+**An issue lives where the change is made**: the protocol (UN-RFCs), the core, the
+node and the CLI in `unseenet`; a client, a build, a service or the site in its own
+repository. Something wrong or missing in the graphical client is an issue in
+unseenet-gui, not in unseenet.
+
+Every open issue of every public repository is on one board, the organisation's project
+[Unseenet](https://github.com/orgs/unseenet/projects/1). It comes there by itself
+(`tools/project_sync.py`), usually within some hours.
+
+### Status: when
+
+| Status | |
+|---|---|
+| New | Just come in, or opened again. Nobody has looked at it yet |
+| Now | Being worked on, or first in line. At most 10 |
+| Next | Important, after Now |
+| Waiting | Waiting for an answer, a person, a release or a machine. A comment says for what |
+| Later | Good, but no hurry |
+| Done | Closed |
+
+Status is changed on the board and nowhere else. Going through New means giving each issue
+a Status, a type and, when it is known, a milestone.
+
+### Type: what
+
+One label on every issue: `bug`, `enhancement`, `idea` (not decided yet), `documentation`
+or `task` (a release, keys, tidying up).
+
+### Area: which part
+
+Given from the repository, and in `unseenet` from the labels; free to change by hand.
+
+| Area | |
+|---|---|
+| Protocol | The UN-RFCs: `area: protocol`, or a title that starts with UN-RFC |
+| Core and node | The rest of `unseenet`: the core, the node, the CLI, the local API |
+| Councils | The councils, their replicas and the lists: `council`, and requests for the lists |
+| Clients | unseenet-gui, unseenet-tui, unseenet-import, unseenet-mcp |
+| Services | unseenet-entrance, unseenet-gateway, unseenet-bots, unseenet-helpbot, unseenet-watchman |
+| Installs | unseenet-portable, unseenet-bootable, and the two for Home Assistant |
+| Site and tools | unseenet-docs, unseenet-demo, unseenet-stats, this repository |
+
+The first three are the **core**. When two things matter equally, the core comes first -
+and a core change is not finished before the clients follow.
+
+### Milestone: which release
+
+- **Milestones follow each repository's own versions.** unseenet's next is its next core
+  version; unseenet-gui's is the next GUI version, and so on. The build repositories
+  (portable, bootable) are versioned as the core they carry, so their milestones are named
+  like the core's. unseenet-docs has no releases and no milestones.
+- What is not planned for a release has no milestone. "Later" is a Status.
+- When a version is out, its milestone is closed and what is left in it is moved.
+- **A core change others must follow** gets its issue in `unseenet`, and an issue in every
+  repository that must follow it, linked both ways.
+- **Work across several repositories** gets one tracking issue in `unseenet`, with an issue
+  in each repository as its sub-issues.
+- **Every core minor release has a release checklist**: one issue in `unseenet`. What must be
+  done first, in any repository, is a sub-issue of it. The order: core, nodes, clients and
+  services, the bundles (portable, bootable), signing.
+
+### From other people
+
+- **From** says Core or Community, so an issue somebody waits for an answer on is easy to see.
+- **`node-request`, `entrance-request`, `hierarchy-request`** come in under New, in the area
+  Councils. Node and entrance requests are checked by themselves; a maintainer adds
+  `accepted`. The label is their type. They end when the list council has taken over the lists.
+- **Security problems never go in an issue.** They are reported privately
+  ([SECURITY.md](SECURITY.md)), which every public repository has switched on. If one is
+  written in a public issue anyway, a maintainer opens a private advisory with it and an owner
+  deletes the issue: editing it leaves the text in its history. The label `security` is for
+  work that gives nothing away.
+- **A UN-RFC** starts with an issue, then a draft pull request. While the draft waits for the
+  maintainer's yes, the issue is under Waiting.
+
+### Pull requests
+
+All are on the tab *Pull requests*. One from somebody outside the project that no issue
+covers also comes in under New; "Closes #12" makes the issue cover it. The project's own and
+the bots' have no Status.
+
+**Nothing is merged automatically.** Not code, not a new Tor, not posts a language model
+wrote. A bot keeps one pull request up to date instead of opening a new one each time.
+
+### Checks across the repositories
+
+Each keeps one issue in this repository, which closes when all is in order.
+
+| Issue | Finds | |
+|---|---|---|
+| Repository health | failing or switched-off workflows, an old Tor, milestones of versions that are out, bot pull requests nobody has read, packages behind the core | daily, `tools/repo_health.py` |
+| Family tests | clients and services whose tests fail against the core's main | nightly, `tools/family.py` |
 
 ## UN-RFCs
 
