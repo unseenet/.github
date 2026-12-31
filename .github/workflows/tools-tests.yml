@@ -1,0 +1,18 @@
+name: tools-tests
+# The tests of this repository's own tools (tools/, tests/).
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -q pytest
+      - run: python -m pytest -q tests
