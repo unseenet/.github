@@ -1,0 +1,89 @@
+name: family
+# Every night: each client's and service's own tests against the core's main
+# (tools/family.py), kept in one issue here, "Family tests" (tools/check_issue.py).
+on:
+  schedule:
+    - cron: "11 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: family
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      repos: ${{ steps.list.outputs.repos }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repos=$(python3 tools/family.py list)
+          echo "repos=$repos" | tee -a "$GITHUB_OUTPUT"
+
+  test:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        repo: ${{ fromJSON(needs.list.outputs.repos) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: unseenet/${{ matrix.repo }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: The repository, with the core's main in place of the release it names
+        run: |
+          pip install -q -e ".[dev]" || pip install -q -e .
+          pip install -q pytest pytest-asyncio
+          pip install -q --force-reinstall --no-deps "unseenet @ git+https://github.com/unseenet/unseenet@main"
+          pip install -q "unseenet[api] @ git+https://github.com/unseenet/unseenet@main"
+      - name: A browser, for the tests that use one
+        run: |
+          if grep -rqs playwright tests; then
+            pip install -q playwright
+            python -m playwright install --with-deps chromium
+          fi
+      - name: Test
+        env:
+          REPO: ${{ matrix.repo }}
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/result"
+          if python -m pytest -q 2>&1 | tee output.txt; then
+            : > "$RUNNER_TEMP/result/$REPO.txt"
+          else
+            tail -30 output.txt > "$RUNNER_TEMP/result/$REPO.txt"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: result-${{ matrix.repo }}
+          path: ${{ runner.temp }}/result/
+
+  report:
+    needs: [list, test]
+    if: always() && needs.list.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPOS: ${{ needs.list.outputs.repos }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: result-*
+          path: results
+      - run: python3 tools/family.py report results "$REPOS" "$RUN" > report.md
+      - run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - run: python3 tools/check_issue.py "Family tests" report.md
